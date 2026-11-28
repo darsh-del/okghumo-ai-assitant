@@ -24,9 +24,7 @@ services:
       - chat
 
   caddy:
-    build:
-      context: .
-      dockerfile: deploy/Caddy.Dockerfile   # caddy + built frontend (served at /)
+    image: caddy:2
     container_name: caddy
     restart: unless-stopped
     network_mode: host           # Caddyfile proxies to localhost:8000
