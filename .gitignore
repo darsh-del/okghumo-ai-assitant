@@ -32,3 +32,4 @@ data/
 *.db
 *.db-wal
 *.db-shm
+graphify/graph.html
