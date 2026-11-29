@@ -5,7 +5,7 @@ Every /api route declares the one permission it needs (users.require); the UI hi
 """
 PERMS = {
     "home.view", "agents.view", "agents.manage", "inbox.view", "results.view",
-    "knowledge.view", "activity.view", "campaigns.view", "templates.view", "users.manage", "settings.view", "offers.view", "offers.manage",
+    "knowledge.view", "activity.view", "campaigns.view", "templates.view", "users.manage", "settings.view",
 }
 ROLE_PERMS: dict[str, frozenset] = {
     "admin": frozenset(PERMS),

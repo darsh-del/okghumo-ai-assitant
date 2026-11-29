@@ -9,7 +9,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from app import dashboard, guard, logs, mcp_auth, ratelimit, reports, sanitize, schedules, tasks, users, whatsapp
+from app import askbot, dashboard, guard, logs, mcp_auth, ratelimit, reports, sanitize, schedules, tasks, users, whatsapp
 from app.assistant import SYSTEM, ask, get_client  # noqa: F401 (get_client is the test override key)
 from app.auth import current_user
 from app.credentials import NoCredential
@@ -42,6 +42,7 @@ async def access_log(request: Request, call_next):
 app.include_router(tasks.router)
 app.include_router(users.router)
 app.include_router(dashboard.router)
+app.include_router(askbot.router)
 app.include_router(whatsapp.router)
 # browser UI origin(s), comma-separated, e.g. https://chat.okghumo.com; empty = no CORS
 app.add_middleware(
