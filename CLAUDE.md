@@ -2,13 +2,13 @@
 
 Two products in one repo:
 1. **Okghumo vendor chatbot** (below): FastAPI `POST /chat`, WhatsApp bot, scheduled reports. Read-only MCP rules apply.
-2. **Agent Console** (the dashboard, `frontend/` + `app/users.py` `app/perms.py` `app/dashboard.py` `app/demo.py`): staff-facing dashboard for the
-   company's chatbots (**Aanya** for bucketlistt.com, the **Okghumo Vendor Assistant**) and the in-house **voice calling agent** (in build).
+2. **Agent Console** (the dashboard, `frontend/` + `app/users.py` `app/perms.py` `app/dashboard.py` `app/data.py`): staff-facing dashboard for the
+   company's chatbots (the **Okghumo Vendor Assistant**; the bucketlistt.com bot is not set up here yet) and the in-house **voice calling agent** (in build).
 
 ## Agent Console: what we are building
-- Pages (sidebar): Home (ask box + suggestions), Agents (My agents / Knowledge / Activity), Inbox, Campaigns, Templates, Results, Settings (people).
+- Pages (sidebar): Home (ask box + suggestions), Agents (My agents / Knowledge / Activity), Inbox, Campaigns, Templates, Offers, Results, Settings (people).
 - **Deliberately NOT built yet** (don't add unless asked): Customers, Automations, Ads, Connections, Developers.
-- **Demo data only for now** (`app/demo.py`, generated in memory). Replace one function at a time with real queries; keep the API shapes in `app/dashboard.py`. Never let demo code touch Okghumo/Bucketlistt systems.
+- **No dummy data.** `app/data.py` returns empty/zero until a real source is wired (conversation log, WhatsApp/voice stores). Replace one function at a time; keep the API shapes in `app/dashboard.py`. Don't reintroduce fake rows. Offers are real (DB table `offers`, admin-managed via `offers.manage`; users get no access yet).
 - Login: email OR username + password. Session = httpOnly, SameSite=Strict cookie holding a JWT with `aud="dashboard"` (the vendor `/chat` endpoints reject it and the dashboard rejects vendor JWTs, tested). User is re-read from the DB on every request.
 - **Roles (RBAC, `app/perms.py`)**: `admin` = every permission; `user` = minimal (home, agents, inbox, results view). The super admin is an `admin` with `is_super=1` (can't be demoted/disabled via the API). Widen `user` ONLY in `ROLE_PERMS`; every `/api` route declares one permission via `users.require(...)` and the UI nav is built from the same list (`/api/me` -> `perms`). This is separate from `app/rbac.py` (which limits the MODEL's MCP tools; its hard rules still apply).
 - Super admin is created once at startup from `SUPERADMIN_EMAIL` / `SUPERADMIN_USERNAME` / `SUPERADMIN_PASSWORD` (env only, local `.env`, never in git, never printed). Rotate by changing the password through the users API/DB.

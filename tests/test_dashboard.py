@@ -63,6 +63,25 @@ def test_user_is_limited_admin_is_not():
         assert admin.get(yes).status_code == 200, yes
 
 
+def test_no_dummy_data_and_aanya_gone():
+    admin, _ = login()
+    assert [a["id"] for a in admin.get("/api/agents").json()] == ["okghumo", "voice"]
+    assert admin.get("/api/conversations").json() == [] and admin.get("/api/stats").json()["conversations"] == 0
+    for p in ("knowledge", "activity", "campaigns", "templates", "offers"):
+        assert admin.get(f"/api/{p}").json() == [], p
+
+
+def test_offers_admin_manages_user_cannot():
+    admin, _ = login()
+    make_user(admin)
+    u, _ = login("bob", "long-enough-pw")
+    assert u.get("/api/offers").status_code == 403 and u.post("/api/offers", json={"title": "x"}).status_code == 403
+    o = admin.post("/api/offers", json={"title": "Monsoon 10%", "code": "RAIN10"}).json()
+    assert admin.get("/api/offers").json()[0]["title"] == "Monsoon 10%"
+    assert admin.patch(f"/api/offers/{o['id']}", json={"active": False}).json()["active"] is False
+    assert admin.delete(f"/api/offers/{o['id']}").status_code == 204 and admin.get("/api/offers").json() == []
+
+
 def test_role_change_applies_immediately():
     admin, _ = login()
     uid = make_user(admin).json()["id"]

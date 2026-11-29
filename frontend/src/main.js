@@ -19,9 +19,9 @@ const inr = (n) => '₹' + Number(n).toLocaleString('en-IN')
 const ROUTES = {
   home: ['Home', 'home.view', pHome], 'agents': ['My agents', 'agents.view', pAgents], 'agents/knowledge': ['Knowledge', 'knowledge.view', pKnowledge],
   'agents/activity': ['Activity', 'activity.view', pActivity], inbox: ['Inbox', 'inbox.view', pInbox], campaigns: ['Campaigns', 'campaigns.view', pCampaigns],
-  templates: ['Templates', 'templates.view', pTemplates], results: ['Results', 'results.view', pResults], settings: ['Settings', 'settings.view', pSettings],
+  templates: ['Templates', 'templates.view', pTemplates], offers: ['Offers', 'offers.view', pOffers], results: ['Results', 'results.view', pResults], settings: ['Settings', 'settings.view', pSettings],
 }
-const I = { home: '▦', agents: '◉', inbox: '▢', campaigns: '◁', templates: '✦', results: '▥', settings: '⚙' }
+const I = { home: '▦', agents: '◉', inbox: '▢', campaigns: '◁', offers: '％', templates: '✦', results: '▥', settings: '⚙' }
 
 function shell(route, body) {
   const nav = (r, label, icon = '') => can(ROUTES[r][1]) ? `<a href="#/${r}" class="${route === r ? 'on' : ''}">${icon && `<span>${icon}</span>`}${label}</a>` : ''
@@ -30,7 +30,7 @@ function shell(route, body) {
     <div class="brand"><span class="logo">A</span>Agent Console</div>
     <button class="ask" id="askbtn">✧ &nbsp;Ask assistant</button>
     <nav class="nav">${nav('home', 'Home', I.home)}${can('agents.view') ? `<a href="#/agents" class="${route.startsWith('agents') ? 'on' : ''}"><span>${I.agents}</span>Agents</a><div class="sub">${subs}</div>` : ''}
-      ${nav('inbox', 'Inbox', I.inbox)}${nav('campaigns', 'Campaigns', I.campaigns)}${nav('templates', 'Templates', I.templates)}${nav('results', 'Results', I.results)}</nav>
+      ${nav('inbox', 'Inbox', I.inbox)}${nav('campaigns', 'Campaigns', I.campaigns)}${nav('offers', 'Offers', I.offers)}${nav('templates', 'Templates', I.templates)}${nav('results', 'Results', I.results)}</nav>
     <div class="grow"></div><nav class="nav">${nav('settings', 'Settings', I.settings)}</nav>
     <div class="who" id="who"><span class="av">${esc((me.name || me.username).slice(0, 2).toUpperCase())}</span><div><b>${esc(me.name || me.username)}</b><small>${esc(me.is_super ? 'super admin' : me.role)}</small></div></div></aside>
     <div class="main"><div class="top"><h1>${route.startsWith('agents') && route !== 'agents' ? `<span class="crumb">Agents / </span>` : ''}${esc(ROUTES[route][0])}</h1>
@@ -89,7 +89,7 @@ async function pAgents(el, days = 7) {
   $('#rng').onclick = (e) => e.target.dataset.d && pAgents(el, +e.target.dataset.d)
 }
 
-const table = (head, rows) => `<div class="card" style="padding:0;overflow:auto"><table><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr>${rows}</table></div>`
+const table = (head, rows) => `<div class="card" style="padding:0;overflow:auto"><table><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr>${rows || `<tr><td colspan="${head.length}" class="mute" style="padding:28px;text-align:center">Nothing here yet.</td></tr>`}</table></div>`
 async function pKnowledge(el) {
   const k = await api('/knowledge')
   el.innerHTML = table(['Source', 'Agent', 'Type', 'Size', 'Updated', 'Status'], k.map((r) => `<tr><td><b>${esc(r.title)}</b></td><td>${esc(r.agent)}</td><td>${esc(r.type)}</td><td>${esc(r.size)}</td><td>${esc(r.updated)}</td><td>${pill(r.status)}</td></tr>`).join(''))
@@ -128,9 +128,9 @@ async function pResults(el, days = 30) {
   const max = Math.max(1, ...r.series.map((d) => d.conversations))
   const list = (o) => Object.entries(o).map(([k, v]) => `<div class="row between" style="padding:6px 0"><span>${esc(k)}</span><b>${v}</b></div>`).join('')
   el.innerHTML = `<div class="row between"><span class="mute">Conversations per day</span>${rangeBar(days)}</div>
-    <div class="card" style="margin:14px 0"><div class="bars">${r.series.map((d) => `<i title="${d.date}: ${d.conversations}" style="height:${(d.conversations / max) * 100}%"></i>`).join('')}</div></div>
-    <div class="grid"><div class="card"><b>By agent</b>${list(r.by_agent)}</div><div class="card"><b>By channel</b>${list(r.by_channel)}</div><div class="card"><b>Satisfaction</b><div style="font-size:32px;font-weight:600">${r.csat} / 5</div></div>
-    <div class="card"><b>Top questions</b>${r.top_questions.map((q) => `<div class="row between" style="padding:6px 0"><span>${esc(q.q)}</span><b>${q.n}</b></div>`).join('')}</div></div>`
+    <div class="card" style="margin:14px 0">${r.series.length ? '' : '<p class="mute">No conversations recorded yet.</p>'}<div class="bars">${r.series.map((d) => `<i title="${d.date}: ${d.conversations}" style="height:${(d.conversations / max) * 100}%"></i>`).join('')}</div></div>
+    <div class="grid"><div class="card"><b>By agent</b>${list(r.by_agent)}</div><div class="card"><b>By channel</b>${list(r.by_channel) || '<p class="mute">No data yet.</p>'}</div><div class="card"><b>Satisfaction</b><div style="font-size:32px;font-weight:600">${r.csat == null ? '—' : r.csat + ' / 5'}</div></div>
+    <div class="card"><b>Top questions</b>${r.top_questions.length ? '' : '<p class="mute">No data yet.</p>'}${r.top_questions.map((q) => `<div class="row between" style="padding:6px 0"><span>${esc(q.q)}</span><b>${q.n}</b></div>`).join('')}</div></div>`
   $('#rng').onclick = (e) => e.target.dataset.d && pResults(el, +e.target.dataset.d)
 }
 
@@ -143,6 +143,24 @@ async function pSettings(el) {
   el.onchange = async (e) => { if (e.target.dataset.role) { await api('/users/' + e.target.dataset.role, { method: 'PATCH', body: { role: e.target.value } }).catch((x) => alert(x.message)); pSettings(el) } }
   el.onclick = async (e) => { const id = e.target.dataset.act; if (id) { await api('/users/' + id, { method: 'PATCH', body: { active: e.target.dataset.on !== 'true' } }).catch((x) => alert(x.message)); pSettings(el) } }
   $('#nu').onsubmit = async (e) => { e.preventDefault(); try { await api('/users', { method: 'POST', body: Object.fromEntries(new FormData(e.target)) }); pSettings(el) } catch (x) { $('#ne').textContent = x.message } }
+}
+
+
+async function pOffers(el) {
+  const offers = await api('/offers')
+  const adm = can('offers.manage')
+  el.innerHTML = `${table(['Offer', 'Code', 'Discount', 'Valid until', 'Status', ''], offers.map((o) => `<tr><td><b>${esc(o.title)}</b><div class="mute">${esc(o.description)}</div></td><td>${esc(o.code || '—')}</td><td>${esc(o.discount || '—')}</td><td>${esc(o.valid_until || 'No end date')}</td><td>${pill(o.active ? 'live' : 'draft').replace('live', 'active').replace('draft', 'paused')}</td><td>${adm ? `<button class="btn ghost" data-tog="${o.id}" data-on="${o.active}">${o.active ? 'Pause' : 'Activate'}</button> <button class="btn ghost" data-del="${o.id}">Delete</button>` : ''}</td></tr>`).join(''))}
+    ${adm ? `<h2>Add an offer</h2><form class="card row" id="no" style="max-width:980px"><input name="title" placeholder="Title" required style="width:200px"><input name="description" placeholder="Description" style="width:260px"><input name="code" placeholder="Code" style="width:110px"><input name="discount" placeholder="e.g. 10%" style="width:110px"><input name="valid_until" type="date" style="width:150px"><button class="btn">Add</button><span class="err" id="oe"></span></form>` : ''}`
+  el.onclick = async (e) => {
+    const t = e.target.dataset
+    try {
+      if (t.tog) await api('/offers/' + t.tog, { method: 'PATCH', body: { active: t.on !== 'true' } })
+      else if (t.del && confirm('Delete this offer?')) await api('/offers/' + t.del, { method: 'DELETE' })
+      else return
+      pOffers(el)
+    } catch (x) { alert(x.message) }
+  }
+  if (adm) $('#no').onsubmit = async (e) => { e.preventDefault(); try { await api('/offers', { method: 'POST', body: Object.fromEntries(new FormData(e.target)) }); pOffers(el) } catch (x) { $('#oe').textContent = x.message } }
 }
 
 addEventListener('hashchange', render)

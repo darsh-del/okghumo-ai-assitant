@@ -28,6 +28,10 @@ CREATE TABLE IF NOT EXISTS users(  -- dashboard logins (staff of the company, NO
   id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL UNIQUE, username TEXT NOT NULL UNIQUE,
   name TEXT NOT NULL DEFAULT '', pw_hash TEXT NOT NULL, role TEXT NOT NULL DEFAULT 'user',
   is_super INTEGER NOT NULL DEFAULT 0, active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS offers(
+  id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '',
+  code TEXT NOT NULL DEFAULT '', discount TEXT NOT NULL DEFAULT '', valid_until TEXT NOT NULL DEFAULT '',
+  active INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS wa_account(  -- which OkGhumo account a WhatsApp number was last seen linked to
   phone TEXT PRIMARY KEY, account TEXT NOT NULL);
 """
