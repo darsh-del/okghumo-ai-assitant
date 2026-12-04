@@ -25,3 +25,9 @@ cp .env.example .env   # fill in values, then export them
 - Okghumo MCP is read-only; see CLAUDE.md for the guardrails.
 - Real auth (replace self-signed JWT with OkGhumo-validated identity), OkGhumo-issued read-only delegated credential — see `SCHEDULING_ROADMAP.md`.
 - Streaming responses, conversation persistence.
+
+## Agent Console (dashboard)
+Staff dashboard for the Aanya (bucketlistt.com) and Okghumo chatbots plus the in-house voice agent.
+Inbox, Results and Activity read Bucky's chat summaries (read-only; set `BUCKY_API_URL` + `BUCKY_DASHBOARD_API_KEY`). The Home "Ask" box is a Claude assistant (`ANTHROPIC_API_KEY`) that explains the chatbots and analyses their numbers. See CLAUDE.md.
+Login with the super admin from `.env` (`SUPERADMIN_*`), then add people in Settings (roles: `admin`, `user`).
+Dev: `uvicorn app.main:app --reload` and `cd frontend && npm install && npm run dev`. Details: CLAUDE.md.

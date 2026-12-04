@@ -9,7 +9,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from app import guard, logs, mcp_auth, ratelimit, reports, sanitize, schedules, tasks, whatsapp
+from app import askbot, dashboard, guard, logs, mcp_auth, ratelimit, reports, sanitize, schedules, tasks, users, whatsapp
 from app.assistant import SYSTEM, ask, get_client  # noqa: F401 (get_client is the test override key)
 from app.auth import current_user
 from app.credentials import NoCredential
@@ -19,6 +19,7 @@ from app.rbac import mcp_toolset
 logs.setup()
 log = logging.getLogger("api")
 app = FastAPI(title="Okghumo AI Assistant")
+app.router.on_startup.append(users.ensure_superadmin)  # dashboard super admin from SUPERADMIN_* env
 
 
 @app.middleware("http")
@@ -39,6 +40,9 @@ async def access_log(request: Request, call_next):
 
 
 app.include_router(tasks.router)
+app.include_router(users.router)
+app.include_router(dashboard.router)
+app.include_router(askbot.router)
 app.include_router(whatsapp.router)
 # browser UI origin(s), comma-separated, e.g. https://chat.okghumo.com; empty = no CORS
 app.add_middleware(
@@ -121,3 +125,10 @@ def chat(body: ChatIn, claims: dict = Depends(current_user), client=Depends(get_
     if rep and rep.pdf_id:
         res["pdf_id"] = rep.pdf_id  # client downloads it with GET /inbox/{pdf_id}/pdf
     return res
+
+
+# Dashboard SPA (built by `npm run build` in frontend/; Docker does it). Mounted LAST so API routes win. Absent in dev.
+_dist = os.path.join(os.path.dirname(__file__), "..", "frontend", "dist")
+if os.path.isdir(_dist):
+    from fastapi.staticfiles import StaticFiles
+    app.mount("/", StaticFiles(directory=_dist, html=True), name="ui")

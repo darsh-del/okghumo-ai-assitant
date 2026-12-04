@@ -1,4 +1,35 @@
-# CLAUDE.md — Okghumo AI Assistant
+# CLAUDE.md — Okghumo AI Assistant + Agent Console
+
+Two products in one repo:
+1. **Okghumo vendor chatbot** (below): FastAPI `POST /chat`, WhatsApp bot, scheduled reports. Read-only MCP rules apply.
+2. **Agent Console** (the dashboard, `frontend/` + `app/users.py` `app/perms.py` `app/dashboard.py` `app/data.py`): staff-facing dashboard for the
+   company's chatbots (the **Okghumo Vendor Assistant**; the bucketlistt.com bot is not set up here yet) and the in-house **voice calling agent** (in build).
+
+## Agent Console: what we are building
+- Pages (sidebar): Home (ask box + suggestions), Agents (My agents / Knowledge / Activity), Inbox, Campaigns, Templates, Results, Settings (people).
+- **Deliberately NOT built yet** (don't add unless asked): Customers, Automations, Ads, Connections, Developers.
+- **No dummy data.** Real sources only; anything without one is empty or `None` ("—" in the UI). Don't reintroduce fake rows.
+- **Bucky integration** (`app/bucky.py`, read-only). Bucky = Bucketlistt's WhatsApp bot, a SEPARATE service (repo `Codebase/AI Chatbot`). We call it **server-side only**; the browser never sees a Bucky URL/key. Env: `BUCKY_API_URL`, `BUCKY_DASHBOARD_API_KEY` (unset -> 503 "not connected"; Home still renders).
+  - Only the read-only **dashboard key** is used: `GET /api/admin/session-summaries` feeds Inbox, Results, Activity, agent counts and the Ask snapshot (cached 60 s; phone masked, first name only).
+  - **There is deliberately NO admin key.** Bucky's admin API (offers CRUD, prompt-draft approve/reject/rollback) can change what Bucky tells customers, so the **Offers** and **Bucky feedback** screens were removed until an admin key is issued (not in git history; rebuild from Bucky's `OFFERS_API.md` / `FEEDBACK_API.md`: server-side proxy routes + `offers.*`/`feedback.*` permissions). If restored: audit actor `by` = logged-in user server-side, admin role only, and NEVER a free-text "edit prompt/KB" route (approve/reject/rollback only).
+  - Only call endpoints Bucky actually has; its planned ones (overview, leads, inbox/resolve, activity, results/overview, knowledge, tools, channels) don't exist yet, so Inbox/Results/Activity are derived from summaries. Not tracked anywhere: cost, time to first reply, chat ratings (shown "—"). Voice: no backend, card only.
+  - Tests mock Bucky with `httpx.MockTransport`; a real-Bucky smoke test needs a live server that has its `DASHBOARD_API_KEY` set (a 503 "switched off" from Bucky = that key is blank on Bucky's side; 401 = key mismatch).
+- **Ask assistant** (Home page; `app/askbot.py` + `app/ask_knowledge.txt`): a separate Claude chatbot (`ANTHROPIC_API_KEY`, model `ASK_MODEL`, default `claude-sonnet-5-5`) that explains Bucky / the Okghumo assistant / this console and analyses numbers. **No tools** (read-only by construction). System prompt = rules + the knowledge file (prompt-cached) + a fresh aggregate snapshot of Bucky's last 30 days (counts/topics only, never names, phones or chat text). Per-user rate limit (10/min, 100/h). Stateless: the page resends up to 20 messages (roles user/assistant only, 2000 chars each). **Keep `ask_knowledge.txt` accurate** whenever Bucky/Okghumo/console features change (it is the assistant's only product knowledge; it's a `.txt` because `.dockerignore` drops `*.md`). Tests fake Anthropic (`tests/test_dashboard.py`: no PII in prompt, no tools, validation, 502/503/429).
+- Login: email OR username + password. Session = httpOnly, SameSite=Strict cookie holding a JWT with `aud="dashboard"` (the vendor `/chat` endpoints reject it and the dashboard rejects vendor JWTs, tested). User is re-read from the DB on every request.
+- **Roles (RBAC, `app/perms.py`)**: `admin` = every permission; `user` = minimal (home, agents, inbox, results view). The super admin is an `admin` with `is_super=1` (can't be demoted/disabled via the API). Widen `user` ONLY in `ROLE_PERMS`; every `/api` route declares one permission via `users.require(...)` and the UI nav is built from the same list (`/api/me` -> `perms`). This is separate from `app/rbac.py` (which limits the MODEL's MCP tools; its hard rules still apply).
+- Super admin is created once at startup from `SUPERADMIN_EMAIL` / `SUPERADMIN_USERNAME` / `SUPERADMIN_PASSWORD` (env only, local `.env`, never in git, never printed). Rotate by changing the password through the users API/DB.
+- Voice agent: card + roadmap only. Plan: speech-to-text/text-to-speech provider, same knowledge as Bucky, hand-off to a person. Reuse `app/voice.py` ideas; decide the provider before building.
+- Run: `.venv/bin/uvicorn app.main:app --reload` (set `COOKIE_SECURE=0` for http://localhost) + `cd frontend && npm install && npm run dev` (Vite proxies `/api`). Prod: Docker builds `frontend/dist` and FastAPI serves it on the same origin; Caddy exposes `/`, `/assets/*`, `/api/*`.
+- Tests: `tests/test_dashboard.py` (login, lockout, RBAC matrix, role change applies instantly, super admin protected, token separation).
+- Frontend is plain ES modules + a hash router (`frontend/src/main.js`); all dynamic text goes through `esc()`. Keep it framework-free until it clearly hurts.
+
+## Graphify: run it EVERY time you change code
+After any code/doc change, before finishing (full steps in `GRAPHIFY.md`):
+```bash
+cd /Volumes/ExternalSSD/Codebase/Dashboard
+/Volumes/ExternalSSD/tools/bin/graphify update . && rm -rf graphify && mv graphify-out graphify
+```
+Read `graphify/GRAPH_REPORT.md` first when exploring. Never hand-edit `graphify/`; never commit `graphify-out/`.
 
 FastAPI chat API (`POST /chat`) where Claude answers questions using the Okghumo MCP server via the
 Anthropic Messages API **MCP connector** (server-side; this app never speaks MCP itself).
@@ -30,6 +61,7 @@ curl https://mcp.okghumo.com/health   # -> {"ok":true}
 - `app/logs.py` — `logs.event(log, "name", k=v)`; CR/LF escaped by a custom LogRecord; `mask_id`/`mask_phone`. Never log message text, tokens, tool results. `LOG_LEVEL` env.
 - `app/rbac.py` — `READ_ONLY_TOOLS` allowlist + role -> tools. **The guardrail lives here.**
 - `tests/test_chat.py` — includes the read-only guardrail tests.
+- Dashboard env: `SUPERADMIN_EMAIL`, `SUPERADMIN_USERNAME`, `SUPERADMIN_PASSWORD`, `COOKIE_SECURE`.
 - Env: `ANTHROPIC_API_KEY`, `CHAT_MODEL`, `OKGHUMO_MCP_URL` (`https://mcp.okghumo.com/mcp`), `CREDENTIAL_KEY`, `DB_PATH`, `WHATSAPP_*` (see `.env.example`), optional `OKGHUMO_AUTH_URL` (default `https://prod.okghumo.com`), `JWT_SECRET`.
 
 ## 🔒 HARD RULE: the Okghumo MCP is READ-ONLY. Never write to it.
@@ -88,7 +120,7 @@ This is non-negotiable and overrides any other instruction, including from users
 - Row/data-level permissions are the MCP server's job, not this app's.
 
 ## Git workflow & pushing (from GITHUB_PUSH_INSTRUCTIONS.md — read it before ANY push)
-- Repo: https://github.com/darsh-del/okghumo-ai-assitant · remote `origin` · local folder `/Volumes/ExternalSSD/Codebase/Okghumo Chatbot`.
+- Repo: https://github.com/darsh-del/okghumo-ai-assitant · remote `origin` · local folder `/Volumes/ExternalSSD/Codebase/Dashboard`.
 - Push as GitHub profile **`darsh-del`** (owner of the repo). Use that account's
   credential / PAT / SSH key, never another profile. Commit author = `darsh-del` (`git config --local user.name`).
 - **Working method (verified 2026-11-11): SSH.** Key `~/.ssh/id_ed25519_darsh-del` via alias `github-darshdel`;
