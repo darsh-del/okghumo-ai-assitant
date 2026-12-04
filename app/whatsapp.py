@@ -435,7 +435,9 @@ def _transcribe(phone: str, media_id: str) -> str | None:
         send(phone, "Sorry, I couldn't process that voice note. Please try again or type your question.")
         return None
     logs.event(log, "voice", phone=logs.mask_phone(phone), outcome="ok", chars=len(text))  # never the text itself
-    send(phone, "🎙 I heard: " + text)
+    # STT sometimes transcribes in a native script (Devanagari/Gujarati/Urdu etc.) even for Hindi/Gujarati speech;
+    # the bot must never send non-Roman script, so only echo the transcript when it's already Roman/ASCII.
+    send(phone, "🎙 I heard: " + text if text.isascii() else "🎙 Got your voice note, checking now...")
     return text
 
 

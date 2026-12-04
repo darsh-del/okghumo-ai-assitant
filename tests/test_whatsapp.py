@@ -435,6 +435,13 @@ def test_voice_note_is_echoed_then_answered_like_text(vox):
     assert vox.model.calls[0]["messages"][-1]["content"] == "how many bookings today"
 
 
+def test_voice_note_echo_never_uses_non_roman_script(vox):
+    vox.say = "آج کتنے جمپ ہوئے"  # STT mis-transcribed Hindi speech in Urdu script
+    post("", typ="audio")
+    assert said(vox) == ["🎙 Got your voice note, checking now...", "answer"]
+    assert vox.model.calls[0]["messages"][-1]["content"] == "آج کتنے جمپ ہوئے"  # still answered correctly
+
+
 def test_voice_stop_and_link_code_are_not_commands(vox):
     for spoken in ("stop", "logout", "LINK-abc123"):
         vox.say = spoken
