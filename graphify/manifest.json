@@ -1,12 +1,12 @@
 {
+  ".claude/launch.json": {
+    "mtime": 1796389937.35,
+    "ast_hash": "903274ce8cc30cfe670ba0857445a70e",
+    "semantic_hash": ""
+  },
   "app/__init__.py": {
     "mtime": 1795933526.87,
     "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
-    "semantic_hash": ""
-  },
-  "app/askbot.py": {
-    "mtime": 1795948174.13,
-    "ast_hash": "8e1d0a58f2046b29cc47817ff0b48971",
     "semantic_hash": ""
   },
   "app/assistant.py": {
@@ -19,29 +19,14 @@
     "ast_hash": "394c668ccff090f54bfab6e8fdbf3912",
     "semantic_hash": ""
   },
-  "app/bucky.py": {
-    "mtime": 1795948185.88,
-    "ast_hash": "6ecc31e345a65a7fb19f09c162420b75",
-    "semantic_hash": ""
-  },
   "app/credentials.py": {
     "mtime": 1795933526.87,
     "ast_hash": "069f932dcbcf9be535da1c7eba41ad50",
     "semantic_hash": ""
   },
-  "app/dashboard.py": {
-    "mtime": 1795948174.19,
-    "ast_hash": "4a5addb54c8cd128ed379a931b916524",
-    "semantic_hash": ""
-  },
-  "app/data.py": {
-    "mtime": 1795948174.2,
-    "ast_hash": "d2e522efb856025f2e8b656d6b68e8df",
-    "semantic_hash": ""
-  },
   "app/db.py": {
-    "mtime": 1795940577.86,
-    "ast_hash": "0c5c6773f5ff91307a41285261981808",
+    "mtime": 1796607546.18,
+    "ast_hash": "8ba5004ae32654467549d85358109532",
     "semantic_hash": ""
   },
   "app/guard.py": {
@@ -60,8 +45,8 @@
     "semantic_hash": ""
   },
   "app/main.py": {
-    "mtime": 1795948211.64,
-    "ast_hash": "0d6c412956f7000cb96056aa8f620af4",
+    "mtime": 1796607514.48,
+    "ast_hash": "9c6670ed11772b541906a561ffc7341e",
     "semantic_hash": ""
   },
   "app/mcp_auth.py": {
@@ -72,11 +57,6 @@
   "app/pdfreport.py": {
     "mtime": 1795933774.41,
     "ast_hash": "6dde6d40e308c88d6383282e271d93c9",
-    "semantic_hash": ""
-  },
-  "app/perms.py": {
-    "mtime": 1795948174.2,
-    "ast_hash": "1d3cd48d0cc8274c0106990398ce6ee6",
     "semantic_hash": ""
   },
   "app/ratelimit.py": {
@@ -119,19 +99,14 @@
     "ast_hash": "177de5bbd6c2ed8adf9e9cf0bdcf9805",
     "semantic_hash": ""
   },
-  "app/users.py": {
-    "mtime": 1795933801.07,
-    "ast_hash": "4edf78bed40213445bb59d61beeabd22",
-    "semantic_hash": ""
-  },
   "app/voice.py": {
     "mtime": 1795933774.43,
     "ast_hash": "7846cb05458cc25c91314d1968a9d315",
     "semantic_hash": ""
   },
   "app/whatsapp.py": {
-    "mtime": 1795933774.43,
-    "ast_hash": "ebb8baf07042243152360ea69c231c00",
+    "mtime": 1796606602.4,
+    "ast_hash": "78f4436b213b84bc8bdac31ab8135574",
     "semantic_hash": ""
   },
   "deploy/deploy.sh": {
@@ -139,19 +114,9 @@
     "ast_hash": "94fe5fbfab1d0475acc8779a6d8d7c38",
     "semantic_hash": ""
   },
-  "frontend/package.json": {
-    "mtime": 1795934002.87,
-    "ast_hash": "7fdb4693c9a85fec2110a8669d9d336f",
-    "semantic_hash": ""
-  },
-  "frontend/src/main.js": {
-    "mtime": 1795948185.88,
-    "ast_hash": "a91c6d406ebe086978a8e6f15d828071",
-    "semantic_hash": ""
-  },
-  "frontend/vite.config.js": {
-    "mtime": 1795934002.88,
-    "ast_hash": "f44668d2b65c4e3c6daded6476bc595d",
+  "run_api.py": {
+    "mtime": 1796389964.37,
+    "ast_hash": "4c40b9f2cc2f7c355489bf75eae7f08f",
     "semantic_hash": ""
   },
   "tests/conftest.py": {
@@ -162,11 +127,6 @@
   "tests/test_chat.py": {
     "mtime": 1795933527.01,
     "ast_hash": "29e25646ad0f48b9a5ca87c762ec797b",
-    "semantic_hash": ""
-  },
-  "tests/test_dashboard.py": {
-    "mtime": 1795948203.66,
-    "ast_hash": "fe78a2f80f1926f08b246a19ee0d1930",
     "semantic_hash": ""
   },
   "tests/test_guard.py": {
@@ -195,8 +155,8 @@
     "semantic_hash": ""
   },
   "tests/test_whatsapp.py": {
-    "mtime": 1795933774.63,
-    "ast_hash": "4961e68662de0cd124097a2a171b14fd",
+    "mtime": 1796606602.41,
+    "ast_hash": "f31d77d76df47f3ae5198c947ccb01e5",
     "semantic_hash": ""
   },
   ".github/workflows/ci.yml": {
@@ -205,8 +165,8 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1795948252.56,
-    "ast_hash": "76b3e4dcb30af2de6b339ae1f7a720c4",
+    "mtime": 1796607629.69,
+    "ast_hash": "9ba18345e7da5ea3ff6daf16cf71ddfa",
     "semantic_hash": ""
   },
   "GRAPHIFY.md": {
@@ -225,8 +185,8 @@
     "semantic_hash": ""
   },
   "README.md": {
-    "mtime": 1795948252.57,
-    "ast_hash": "eced03e8578ce3e636d3fb407bc46590",
+    "mtime": 1796607584.89,
+    "ast_hash": "6bc4f22de0e9a69445fb393225cb1269",
     "semantic_hash": ""
   },
   "SCHEDULING_PLAN.md": {
@@ -254,19 +214,9 @@
     "ast_hash": "adee847e4a8d6baf86840f7b7661e43b",
     "semantic_hash": ""
   },
-  "app/ask_knowledge.txt": {
-    "mtime": 1795948146.8,
-    "ast_hash": "810ab43dbd1d1ddf1245362f5a329195",
-    "semantic_hash": ""
-  },
   "docker-compose.yml": {
     "mtime": 1795933774.45,
     "ast_hash": "f9f21e939e4563b7c9b9f712bfb16444",
-    "semantic_hash": ""
-  },
-  "frontend/index.html": {
-    "mtime": 1795934002.88,
-    "ast_hash": "c70f3fbad3172eab753f66e762778043",
     "semantic_hash": ""
   },
   "requirements.txt": {
