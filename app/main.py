@@ -9,9 +9,9 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from app import guard, logs, mcp_auth, ratelimit, reports, sanitize, schedules, tasks, whatsapp
+from app import guard, logs, mcp_auth, ratelimit, reports, sanitize, schedules, summaries, tasks, whatsapp
 from app.assistant import SYSTEM, ask, get_client  # noqa: F401 (get_client is the test override key)
-from app.auth import current_user
+from app.auth import current_user, partner_auth
 from app.credentials import NoCredential
 from app.mcp_auth import mcp_token
 from app.rbac import mcp_toolset
@@ -66,6 +66,11 @@ def health():
     return {"ok": True}
 
 
+@app.get("/admin/session-summaries")
+def session_summaries(since: str | None = None, _: None = Depends(partner_auth)):
+    return {"summaries": summaries.list_summaries(since)}
+
+
 @app.put("/credentials", status_code=204)
 def put_credential(body: CredentialIn, claims: dict = Depends(current_user)):
     ratelimit.enforce_credentials(claims["sub"])
@@ -96,10 +101,12 @@ def chat(body: ChatIn, claims: dict = Depends(current_user), client=Depends(get_
     done = schedules.intercept(vendor, role, msgs)  # vendor's yes/no to OUR confirmation prompt: handled in code
     if done is not None:
         logs.event(log, "chat_reply", vendor=who, source="confirmation", model_called=False)
+        summaries.record(vendor, msgs[-1]["content"], done)
         return {"reply": done, "tools_used": [], "stop_reason": "end_turn"}
     blocked = guard.classify(msgs)  # off-topic / injection / oversized / greeting: polite canned reply, no model call
     if blocked:
         logs.event(log, "chat_reply", vendor=who, source="guard", reason=blocked[0], model_called=False)
+        summaries.record(vendor, msgs[-1]["content"], blocked[1])
         return {"reply": blocked[1], "tools_used": [], "stop_reason": "end_turn"}
     msgs = guard.trim(msgs)
     try:
@@ -118,6 +125,7 @@ def chat(body: ChatIn, claims: dict = Depends(current_user), client=Depends(get_
     logs.event(log, "chat_reply", vendor=who, source="model", model_called=True, stop=out["stop_reason"],
                tools=",".join(out["tools_used"]) or None, reply_chars=len(reply))
     res = {**out, "reply": sched.finish(reply) if sched else reply}
+    summaries.record(vendor, msgs[-1]["content"], res["reply"])
     if rep and rep.pdf_id:
         res["pdf_id"] = rep.pdf_id  # client downloads it with GET /inbox/{pdf_id}/pdf
     return res

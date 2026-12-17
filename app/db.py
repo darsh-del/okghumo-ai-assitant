@@ -26,6 +26,18 @@ CREATE TABLE IF NOT EXISTS proposals(  -- chat-proposed schedule awaiting the ve
   vendor_id TEXT PRIMARY KEY, payload TEXT NOT NULL, created_at REAL NOT NULL);
 CREATE TABLE IF NOT EXISTS wa_account(  -- which OkGhumo account a WhatsApp number was last seen linked to
   phone TEXT PRIMARY KEY, account TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS chat_turns(  -- raw text, kept only until summarized (see app/summaries.py), then deleted
+  id INTEGER PRIMARY KEY AUTOINCREMENT, vendor_id TEXT NOT NULL, session_id TEXT NOT NULL,
+  role TEXT NOT NULL, content TEXT NOT NULL, at REAL NOT NULL, name TEXT, phone TEXT);
+CREATE INDEX IF NOT EXISTS chat_turns_session ON chat_turns(session_id, at);
+CREATE INDEX IF NOT EXISTS chat_turns_vendor ON chat_turns(vendor_id, at);
+CREATE TABLE IF NOT EXISTS session_summaries(  -- for the dashboard's read-only feed; no raw transcript here
+  session_id TEXT PRIMARY KEY, vendor_id TEXT NOT NULL, ended_at TEXT NOT NULL, summary TEXT NOT NULL,
+  topics TEXT NOT NULL, questions_asked TEXT NOT NULL, outcome TEXT, sentiment TEXT,
+  requires_followup INTEGER NOT NULL DEFAULT 0, had_unanswered_question INTEGER NOT NULL DEFAULT 0,
+  message_count INTEGER NOT NULL, user_name TEXT, verified_phone TEXT, created_at TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS session_summaries_ended ON session_summaries(ended_at);
+CREATE TABLE IF NOT EXISTS summary_fails(session_id TEXT PRIMARY KEY, fails INTEGER NOT NULL DEFAULT 0);
 """
 
 # columns added after first release: CREATE IF NOT EXISTS can't alter an existing prod table

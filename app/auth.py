@@ -1,3 +1,4 @@
+import hmac
 import logging
 import os
 
@@ -9,6 +10,14 @@ from app import logs
 
 bearer = HTTPBearer()
 log = logging.getLogger("auth")
+
+
+def partner_auth(creds: HTTPAuthorizationCredentials = Depends(bearer)) -> None:
+    """Static shared-secret auth for the dashboard's read-only feed (not a vendor identity)."""
+    key = os.environ.get("DASHBOARD_API_KEY")
+    if not key or not hmac.compare_digest(creds.credentials, key):
+        logs.event(log, "auth_failed", logging.WARNING, reason="bad_dashboard_key")
+        raise HTTPException(401, "invalid key")
 
 
 def current_user(creds: HTTPAuthorizationCredentials = Depends(bearer)) -> dict:

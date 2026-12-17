@@ -11,7 +11,8 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from datetime import datetime
 
-from app import logs, whatsapp
+from app import logs, summaries, whatsapp
+from app.assistant import get_client
 from app.db import connect
 from app.runner import run_report
 from app.tasks import iso, next_run, now
@@ -59,6 +60,10 @@ def main() -> None:
                 tick(submit=pool.submit)
             except Exception as e:  # keep the loop alive; log type only (no task text)
                 logs.event(log, "tick_failed", logging.ERROR, error=type(e).__name__)
+            try:
+                summaries.summarize_due(get_client())
+            except Exception as e:
+                logs.event(log, "summarize_failed", logging.ERROR, error=type(e).__name__)
         time.sleep(30)
 
 

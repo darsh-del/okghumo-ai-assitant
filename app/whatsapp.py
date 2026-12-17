@@ -3,7 +3,8 @@
 Identity = the sender phone number in Meta's SIGNED webhook (never message text). OkGhumo owns the
 phone<->vendor link (contract: POST /api/users/whatsapp-link{,/redeem,/token,/revoke}); every question
 asks OkGhumo for a short-lived token for that phone, so there is no local binding or token to go stale.
-Never log message text, link codes, secrets or tokens.
+Never log (app/logs.py event log) message text, link codes, secrets or tokens. Message text IS kept briefly
+in app/summaries.py's own table, to build the dashboard's session summaries, then deleted once summarized.
 
 ponytail: handlers run in-process (BackgroundTasks) and history/rate limits live in memory, so a restart
 drops queued work and chat context. Move to a queue + Redis before more than one process/host.
@@ -24,7 +25,7 @@ import jwt
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 from fastapi.responses import PlainTextResponse
 
-from app import assistant, guard, lang, logs, ratelimit, reports, sanitize, schedules, voice
+from app import assistant, guard, lang, logs, ratelimit, reports, sanitize, schedules, summaries, voice
 from app.db import connect, run
 
 log = logging.getLogger("whatsapp")
@@ -295,6 +296,7 @@ def _answer(phone: str, text: str, wamid: str, voice: bool = False, reacted: boo
     if done is not None:
         logs.event(log, "wa_reply", phone=logs.mask_phone(phone), source="confirmation", model_called=False)
         _remember(phone, msgs + [{"role": "assistant", "content": done}])
+        summaries.record(vendor, text, done, phone=phone)
         return send(phone, done)
     if flush(phone) and len(text) <= 10:  # a ping that only opened the 24h window: reports are enough
         return
@@ -302,6 +304,7 @@ def _answer(phone: str, text: str, wamid: str, voice: bool = False, reacted: boo
     if blocked:
         logs.event(log, "wa_reply", phone=logs.mask_phone(phone), source="guard", reason=blocked[0], model_called=False)
         _remember(phone, msgs + [{"role": "assistant", "content": blocked[1]}])
+        summaries.record(vendor, text, blocked[1], phone=phone)
         return send(phone, blocked[1])
     sched = schedules.for_vendor(vendor, t["role"])
     client = assistant.get_client()
@@ -315,6 +318,7 @@ def _answer(phone: str, text: str, wamid: str, voice: bool = False, reacted: boo
     logs.event(log, "wa_reply", phone=logs.mask_phone(phone), source="model", model_called=True, stop=out["stop_reason"],
                tools=",".join(out["tools_used"]) or None, reply_chars=len(reply))
     _remember(phone, msgs + [{"role": "assistant", "content": reply}])
+    summaries.record(vendor, text, reply, phone=phone)
     send(phone, reply)
     if rep and rep.pdf:  # the report the vendor chose: pushed as a document (never stored for WhatsApp vendors)
         try:
