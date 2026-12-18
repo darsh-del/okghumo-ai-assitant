@@ -11,7 +11,7 @@ from pydantic import BaseModel, Field
 
 from app import guard, logs, mcp_auth, ratelimit, reports, sanitize, schedules, summaries, tasks, whatsapp
 from app.assistant import SYSTEM, ask, get_client  # noqa: F401 (get_client is the test override key)
-from app.auth import current_user, partner_auth
+from app.auth import bearer_key, current_user, partner_auth
 from app.credentials import NoCredential
 from app.mcp_auth import mcp_token
 from app.rbac import mcp_toolset
@@ -59,6 +59,20 @@ class ChatIn(BaseModel):
 
 class CredentialIn(BaseModel):
     token: str = Field(min_length=1)  # the vendor's own OkGhumo login token
+
+
+class PartnerChatIn(BaseModel):
+    """Dashboard golden-test / Test-tab contract (see OKGHUMO_INTEGRATION.md in the dashboard repo): a
+    single-turn question against a fixed test vendor. session_id/request_id are the dashboard's own, for its
+    dedup/logging; we don't need them (every call is answered fresh, never recorded as a real conversation)."""
+    session_id: str = Field(min_length=1)
+    request_id: str | None = None
+    messages: list[Msg] = Field(min_length=1)
+
+
+PARTNER_VENDOR_ID = os.environ.get("PARTNER_VENDOR_ID", "golden-test")
+PARTNER_ROLE = "vendor"
+partner_chat_auth = bearer_key("PARTNER_CHAT_API_KEY")
 
 
 @app.get("/health")
@@ -129,3 +143,30 @@ def chat(body: ChatIn, claims: dict = Depends(current_user), client=Depends(get_
     if rep and rep.pdf_id:
         res["pdf_id"] = rep.pdf_id  # client downloads it with GET /inbox/{pdf_id}/pdf
     return res
+
+
+@app.post("/partner/chat")
+def partner_chat(body: PartnerChatIn, client=Depends(get_client), _: None = Depends(partner_chat_auth)):
+    """Golden tests / the dashboard's Test tab: always the same fixed test vendor, single-turn, never recorded
+    into session summaries (it's not a real vendor conversation). This bot never hands a conversation off to a
+    person, so `handoff` is always false."""
+    ratelimit.enforce_chat(PARTNER_VENDOR_ID)
+    msgs = [m.model_dump() for m in body.messages]
+    blocked = guard.classify(msgs)
+    if blocked:
+        logs.event(log, "partner_chat_reply", source="guard", reason=blocked[0], model_called=False)
+        return {"reply": blocked[1], "error": None, "handoff": False, "handoff_reason": None}
+    msgs = guard.trim(msgs)
+    try:
+        token = mcp_token(PARTNER_VENDOR_ID)
+    except NoCredential:
+        logs.event(log, "partner_chat_denied", logging.WARNING, reason="no_credential")
+        return {"reply": None, "error": "no test-vendor credential registered", "handoff": False, "handoff_reason": None}
+    except (KeyError, httpx.HTTPError) as e:
+        logs.event(log, "partner_chat_denied", logging.ERROR, reason="mcp_exchange_failed", error=type(e).__name__)
+        return {"reply": None, "error": "okghumo auth unavailable", "handoff": False, "handoff_reason": None}
+    out = ask(client, PARTNER_ROLE, token, msgs, SYSTEM)
+    reply = sanitize.clean_reply(out["reply"], msgs)
+    logs.event(log, "partner_chat_reply", source="model", model_called=True, stop=out["stop_reason"],
+               tools=",".join(out["tools_used"]) or None, reply_chars=len(reply))
+    return {"reply": reply, "error": None, "handoff": False, "handoff_reason": None}

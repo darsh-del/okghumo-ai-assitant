@@ -12,12 +12,18 @@ bearer = HTTPBearer()
 log = logging.getLogger("auth")
 
 
-def partner_auth(creds: HTTPAuthorizationCredentials = Depends(bearer)) -> None:
-    """Static shared-secret auth for the dashboard's read-only feed (not a vendor identity)."""
-    key = os.environ.get("DASHBOARD_API_KEY")
-    if not key or not hmac.compare_digest(creds.credentials, key):
-        logs.event(log, "auth_failed", logging.WARNING, reason="bad_dashboard_key")
-        raise HTTPException(401, "invalid key")
+def bearer_key(env_var: str):
+    """Static shared-secret auth for one dashboard-facing endpoint (not a vendor identity). Kept as separate
+    keys per endpoint on purpose, so one can be rotated or revoked without touching the other."""
+    def check(creds: HTTPAuthorizationCredentials = Depends(bearer)) -> None:
+        key = os.environ.get(env_var)
+        if not key or not hmac.compare_digest(creds.credentials, key):
+            logs.event(log, "auth_failed", logging.WARNING, reason=f"bad_{env_var.lower()}")
+            raise HTTPException(401, "invalid key")
+    return check
+
+
+partner_auth = bearer_key("DASHBOARD_API_KEY")
 
 
 def current_user(creds: HTTPAuthorizationCredentials = Depends(bearer)) -> dict:
