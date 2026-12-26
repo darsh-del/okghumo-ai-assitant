@@ -11,8 +11,9 @@ import time
 import uuid
 
 from app import logs, pdfreport, ratelimit
+from app.assistant import Combo  # noqa: F401 (re-exported: callers use reports.Combo)
 from app.db import run
-from app.rbac import mcp_toolset
+from app.rbac import tool_names_for_role
 
 log = logging.getLogger("reports")
 
@@ -55,7 +56,7 @@ class OnDemand:
                 return "error: question is required"
             if self.pdf:
                 return "error: the PDF for this message is already created"
-            mcp_toolset(self.role)  # role gate (KeyError = not allowed)
+            tool_names_for_role(self.role)  # role gate (KeyError = not allowed)
             if ratelimit.hit(f"pdf:{self.vendor}", int(os.environ.get("RATE_PDF_PER_DAY", 10)), 86400):
                 logs.event(log, "pdf_rate_limited", logging.WARNING, vendor=logs.mask_id(self.vendor))
                 return "error: the daily limit of PDF reports is reached; offer the simple figures instead"
@@ -76,19 +77,6 @@ class OnDemand:
         except Exception as e:  # never leak internals to the model
             logs.event(log, "pdf_failed", logging.WARNING, vendor=logs.mask_id(self.vendor), error=type(e).__name__)
             return "error: could not create the report"
-
-
-class Combo:
-    """Several per-request tool handlers behind the one `extra` slot of assistant.ask()."""
-    def __init__(self, *handlers):
-        self.handlers = [h for h in handlers if h]
-        self.tools = [t for h in self.handlers for t in h.tools]
-
-    def call(self, name: str, inp) -> str:
-        for h in self.handlers:
-            if any(t["name"] == name for t in h.tools):
-                return h.call(name, inp)
-        return "error: unknown tool"
 
 
 def for_vendor(client, vendor: str, role: str | None, token: str) -> "OnDemand | None":

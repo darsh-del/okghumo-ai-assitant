@@ -5,13 +5,18 @@
     "semantic_hash": ""
   },
   "app/assistant.py": {
-    "mtime": 1795599346.82,
-    "ast_hash": "2b24211273c417d321a3943b3e7e93c0",
+    "mtime": 1798267324.95,
+    "ast_hash": "a40d2d318117737af0c2acfe212ac88b",
     "semantic_hash": ""
   },
   "app/auth.py": {
     "mtime": 1797592983.8,
     "ast_hash": "30be492cbededefa9c13c77166ea588f",
+    "semantic_hash": ""
+  },
+  "app/config.py": {
+    "mtime": 1798266137.37,
+    "ast_hash": "64e56369e0d208684f2bbdde3fb498ca",
     "semantic_hash": ""
   },
   "app/credentials.py": {
@@ -40,8 +45,8 @@
     "semantic_hash": ""
   },
   "app/main.py": {
-    "mtime": 1797593002.35,
-    "ast_hash": "de39a77def9c5e6cdfb4b7d7e022aaff",
+    "mtime": 1798267100.61,
+    "ast_hash": "8276740db9879ba5d0af70820acb70e6",
     "semantic_hash": ""
   },
   "app/mcp_auth.py": {
@@ -49,9 +54,14 @@
     "ast_hash": "5dadd645bcee39598b374826eba67321",
     "semantic_hash": ""
   },
+  "app/mcp_client.py": {
+    "mtime": 1798266182.53,
+    "ast_hash": "d0f9d820f38eafd40c5e037467cf94ce",
+    "semantic_hash": ""
+  },
   "app/pdfreport.py": {
-    "mtime": 1795774703.41,
-    "ast_hash": "6dde6d40e308c88d6383282e271d93c9",
+    "mtime": 1798266259.53,
+    "ast_hash": "184c6d9b658de2e53de1be033c8be443",
     "semantic_hash": ""
   },
   "app/ratelimit.py": {
@@ -60,18 +70,18 @@
     "semantic_hash": ""
   },
   "app/rbac.py": {
-    "mtime": 1795199457.4,
-    "ast_hash": "a9471d820149e100d57bd5f0687a13a4",
+    "mtime": 1798267239.71,
+    "ast_hash": "3542fe6166146e2792254a04e218055b",
     "semantic_hash": ""
   },
   "app/reports.py": {
-    "mtime": 1795374836.36,
-    "ast_hash": "1887654895188cda0321ad83a617e1f6",
+    "mtime": 1798266222.54,
+    "ast_hash": "77e8693b0b3e92e1017a2993f1f76ed2",
     "semantic_hash": ""
   },
   "app/runner.py": {
-    "mtime": 1795374818.82,
-    "ast_hash": "6cfb8c37ebae23af4c0ba9410a213edc",
+    "mtime": 1798267844.6,
+    "ast_hash": "b3de0803bd804c376a12fdc762c44790",
     "semantic_hash": ""
   },
   "app/sanitize.py": {
@@ -90,8 +100,8 @@
     "semantic_hash": ""
   },
   "app/summaries.py": {
-    "mtime": 1797501024.55,
-    "ast_hash": "5589b8c021203cf658349ee311384ab4",
+    "mtime": 1798267383.46,
+    "ast_hash": "4c540a1f84b9daecc9f6b6b817c04783",
     "semantic_hash": ""
   },
   "app/tasks.py": {
@@ -105,8 +115,8 @@
     "semantic_hash": ""
   },
   "app/whatsapp.py": {
-    "mtime": 1797500949.7,
-    "ast_hash": "c006cddfee079677b8bfd06152667f4a",
+    "mtime": 1798267118.45,
+    "ast_hash": "f302ba313a34883a73a03142458a81cb",
     "semantic_hash": ""
   },
   "deploy/deploy.sh": {
@@ -120,12 +130,17 @@
     "semantic_hash": ""
   },
   "tests/conftest.py": {
-    "mtime": 1795351633.14,
-    "ast_hash": "a36b681ba494fdc876326d86dffe90d7",
+    "mtime": 1798266454.21,
+    "ast_hash": "84dc85e3bc0d5cdb7685d3e1b0a0a687",
+    "semantic_hash": ""
+  },
+  "tests/test_bedrock_provider.py": {
+    "mtime": 1798267475.55,
+    "ast_hash": "d091cfa6615503036068a2331960f98d",
     "semantic_hash": ""
   },
   "tests/test_chat.py": {
-    "mtime": 1794992627.94,
+    "mtime": 1798267360.31,
     "ast_hash": "29e25646ad0f48b9a5ca87c762ec797b",
     "semantic_hash": ""
   },
@@ -135,12 +150,17 @@
     "semantic_hash": ""
   },
   "tests/test_isolation.py": {
-    "mtime": 1795773458.18,
+    "mtime": 1798267360.37,
     "ast_hash": "fbd914fd534f1edf557b63861e7f54d0",
     "semantic_hash": ""
   },
+  "tests/test_llm_provider.py": {
+    "mtime": 1798266892.32,
+    "ast_hash": "5877932c7f5aa173d64f39f18912b684",
+    "semantic_hash": ""
+  },
   "tests/test_partner_chat.py": {
-    "mtime": 1797593030.87,
+    "mtime": 1798267360.38,
     "ast_hash": "a8568e6d5cd61cd71a06154064b6965d",
     "semantic_hash": ""
   },
@@ -150,12 +170,12 @@
     "semantic_hash": ""
   },
   "tests/test_schedules.py": {
-    "mtime": 1795774703.43,
+    "mtime": 1798267360.35,
     "ast_hash": "722ba72c6bde911019a87e823d966ceb",
     "semantic_hash": ""
   },
   "tests/test_summaries.py": {
-    "mtime": 1797501056.7,
+    "mtime": 1798267360.4,
     "ast_hash": "a9e63a10a18259992214e997a22abd94",
     "semantic_hash": ""
   },
@@ -165,7 +185,7 @@
     "semantic_hash": ""
   },
   "tests/test_whatsapp.py": {
-    "mtime": 1796367453.23,
+    "mtime": 1798267360.33,
     "ast_hash": "f31d77d76df47f3ae5198c947ccb01e5",
     "semantic_hash": ""
   },
@@ -175,8 +195,8 @@
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1796607935.01,
-    "ast_hash": "9ba18345e7da5ea3ff6daf16cf71ddfa",
+    "mtime": 1798267807.35,
+    "ast_hash": "3a8c3199c5e948c3ea5e36ca34f6382a",
     "semantic_hash": ""
   },
   "GRAPHIFY.md": {
@@ -230,8 +250,8 @@
     "semantic_hash": ""
   },
   "requirements.txt": {
-    "mtime": 1795374491.69,
-    "ast_hash": "3a0dbdc09dd4e38ed660830375da86ef",
+    "mtime": 1798266319.88,
+    "ast_hash": "359bd3973764b27c931b0d23ae179d4d",
     "semantic_hash": ""
   },
   "app/assets/logo.jpg": {

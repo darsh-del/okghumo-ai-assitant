@@ -6,17 +6,16 @@ or send anything; output goes only to the task owner's inbox row; no retries/fal
 5 straight failures pause the task. Never log report text or tokens.
 """
 import logging
-import os
 import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
 import httpx
 
-from app import assistant, logs, mcp_auth, pdfreport, whatsapp
+from app import assistant, config, logs, mcp_auth, pdfreport, whatsapp
 from app.credentials import NoCredential
 from app.db import run
-from app.rbac import mcp_toolset
+from app.rbac import tool_names_for_role
 
 log = logging.getLogger("runner")
 MAX_FAILS = 5
@@ -43,7 +42,7 @@ class Unlinked(Failed):
 def _generate(t: dict) -> tuple[str, bytes | None]:
     """(inbox text, pdf bytes or None). A pdf report's text is a short summary; the detail is in the file."""
     try:
-        mcp_toolset(t["role"])  # role gate BEFORE any token mint or model call
+        tool_names_for_role(t["role"])  # role gate BEFORE any token mint or model call
     except KeyError:
         raise Failed("This report can't run because your account role is no longer allowed to use the assistant.")
     try:
@@ -69,7 +68,7 @@ def _generate(t: dict) -> tuple[str, bytes | None]:
         return pdfreport.text_of(spec)[:MAX_BODY], pdf
     today = datetime.now(ZoneInfo(tz)).strftime("%A %d %B %Y")
     out = assistant.ask(assistant.get_client(), t["role"], token, [{"role": "user", "content": t["message"]}],
-                        REPORT_SYSTEM.format(today=today, tz=tz), model=os.environ.get("REPORT_MODEL"))
+                        REPORT_SYSTEM.format(today=today, tz=tz), model=config.model_for("report"))
     if not out["reply"].strip():
         raise Failed("I couldn't put this report together this time. I'll try again at the next scheduled time.")
     return out["reply"].strip()[:MAX_BODY], None

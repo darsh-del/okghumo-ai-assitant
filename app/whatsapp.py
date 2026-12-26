@@ -25,7 +25,7 @@ import jwt
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 from fastapi.responses import PlainTextResponse
 
-from app import assistant, guard, lang, logs, ratelimit, reports, sanitize, schedules, summaries, voice
+from app import assistant, guard, lang, logs, mcp_client, ratelimit, reports, sanitize, schedules, summaries, voice
 from app.db import connect, run
 
 log = logging.getLogger("whatsapp")
@@ -309,9 +309,13 @@ def _answer(phone: str, text: str, wamid: str, voice: bool = False, reacted: boo
     sched = schedules.for_vendor(vendor, t["role"])
     client = assistant.get_client()
     rep = reports.for_vendor(client, vendor, t["role"], t["mcpAccessToken"])  # on-demand PDF report tool
-    out = assistant.ask(client, t["role"], t["mcpAccessToken"], msgs,
-                        SYSTEM + (schedules.SCHED_SYSTEM + schedules.WA_SCHED if sched else "") + (reports.ASK_SYSTEM if rep else ""),
-                        extra=reports.Combo(sched, rep) if (sched or rep) else None)
+    try:
+        out = assistant.ask(client, t["role"], t["mcpAccessToken"], msgs,
+                            SYSTEM + (schedules.SCHED_SYSTEM + schedules.WA_SCHED if sched else "") + (reports.ASK_SYSTEM if rep else ""),
+                            extra=reports.Combo(sched, rep) if (sched or rep) else None)
+    except mcp_client.MCPUnavailable:
+        logs.event(log, "message_denied", logging.ERROR, reason="mcp_unavailable", phone=logs.mask_phone(phone))
+        return send(phone, "The assistant isn't available right now. Please try again later.")
     clean = sanitize.clean_reply(out["reply"], msgs)  # presentation only: ids, dashes, emoji cap (digits untouched)
     reply = sched.finish(clean) if sched else clean
     reply = reply or "Sorry, I couldn't find an answer to that."

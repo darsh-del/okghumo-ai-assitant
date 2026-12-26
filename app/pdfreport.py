@@ -24,7 +24,7 @@ from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
 from reportlab.lib.units import cm
 from reportlab.platypus import HRFlowable, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
-from app import assistant, logs
+from app import assistant, config, logs
 
 log = logging.getLogger("pdfreport")
 
@@ -312,7 +312,7 @@ def generate(client, role: str | None, token: str, question: str, tz: str = "Asi
 
     def attempt(q: str) -> tuple[dict | None, dict, str | None]:
         out = assistant.ask(client, role, token, [{"role": "user", "content": q}], system,
-                            model=os.environ.get("REPORT_MODEL"), max_tokens=PDF_TOKENS)
+                            model=config.model_for("report"), max_tokens=PDF_TOKENS)
         try:
             return parse(out["reply"]), out, None
         except BadSpec as e:

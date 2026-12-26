@@ -15,7 +15,7 @@ import uuid
 from contextlib import closing
 from datetime import datetime, timezone
 
-from app import logs
+from app import config, logs
 from app.db import connect
 
 log = logging.getLogger("summaries")
@@ -76,7 +76,7 @@ def _clamp(spec: dict) -> dict:
 
 def _ask(client, transcript: str) -> dict:
     r = client.beta.messages.create(
-        model=os.environ.get("CHAT_MODEL", "claude-opus-5-5"), max_tokens=500,
+        model=config.model_for("chat"), max_tokens=500,
         system=SUMMARY_PROMPT, messages=[{"role": "user", "content": "Conversation:\n" + transcript}])
     text = "".join(b.text for b in r.content if b.type == "text")
     return json.loads(text)

@@ -9,12 +9,12 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 
-from app import guard, logs, mcp_auth, ratelimit, reports, sanitize, schedules, summaries, tasks, whatsapp
+from app import guard, logs, mcp_auth, mcp_client, ratelimit, reports, sanitize, schedules, summaries, tasks, whatsapp
 from app.assistant import SYSTEM, ask, get_client  # noqa: F401 (get_client is the test override key)
 from app.auth import bearer_key, current_user, partner_auth
 from app.credentials import NoCredential
 from app.mcp_auth import mcp_token
-from app.rbac import mcp_toolset
+from app.rbac import tool_names_for_role
 
 logs.setup()
 log = logging.getLogger("api")
@@ -108,7 +108,7 @@ def chat(body: ChatIn, claims: dict = Depends(current_user), client=Depends(get_
     msgs, role, vendor = [m.model_dump() for m in body.messages], claims.get("role"), claims["sub"]
     who = logs.mask_id(vendor)
     try:
-        mcp_toolset(role)  # role gate BEFORE any token mint or model call
+        tool_names_for_role(role)  # role gate BEFORE any token mint or model call
     except KeyError:
         logs.event(log, "chat_denied", logging.WARNING, reason="role_not_permitted", vendor=who, role=role)
         raise HTTPException(403, "role not permitted")
@@ -133,8 +133,12 @@ def chat(body: ChatIn, claims: dict = Depends(current_user), client=Depends(get_
         raise HTTPException(502, "okghumo auth unavailable")
     sched = schedules.for_vendor(vendor, role)
     rep = reports.for_vendor(client, vendor, role, token)  # on-demand PDF report tool (reads only, daily cap)
-    out = ask(client, role, token, msgs, SYSTEM + (schedules.SCHED_SYSTEM if sched else "") + (reports.ASK_SYSTEM if rep else ""),
-              extra=reports.Combo(sched, rep) if (sched or rep) else None)
+    try:
+        out = ask(client, role, token, msgs, SYSTEM + (schedules.SCHED_SYSTEM if sched else "") + (reports.ASK_SYSTEM if rep else ""),
+                  extra=reports.Combo(sched, rep) if (sched or rep) else None)
+    except mcp_client.MCPUnavailable:
+        logs.event(log, "chat_denied", logging.ERROR, reason="mcp_unavailable", vendor=who)
+        raise HTTPException(502, "okghumo unavailable")
     reply = sanitize.clean_reply(out["reply"], msgs)  # presentation only: ids, dashes, emoji cap (digits untouched)
     logs.event(log, "chat_reply", vendor=who, source="model", model_called=True, stop=out["stop_reason"],
                tools=",".join(out["tools_used"]) or None, reply_chars=len(reply))

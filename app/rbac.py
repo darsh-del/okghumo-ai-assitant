@@ -1,9 +1,15 @@
 """Role -> allowed Okghumo MCP tools. READ-ONLY BY DESIGN (see CLAUDE.md).
 
-Deny by default: every toolset starts with all tools disabled, and only names in
-READ_ONLY_TOOLS can ever be enabled. `authenticate` is deliberately NOT listed: it sends an
-OTP to a phone, and the service token comes from OKGHUMO_MCP_TOKEN instead.
-Tool-level RBAC is enforced here; row/data-level RBAC must be enforced by the MCP server itself.
+Deny by default: a role only ever gets the tool NAMES listed here, and every name must be one of
+READ_ONLY_TOOLS. `authenticate` is deliberately NOT listed: it sends an OTP to a phone, and the
+service token comes from OKGHUMO_MCP_TOKEN instead.
+
+Two tool-calling mechanisms both read this file (app/config.py's LLM_PROVIDER picks which one runs):
+  * anthropic (default): Anthropic's own server-side MCP connector. `mcp_toolset(role)` builds the
+    connector's allowlist dict, sent as one of the request's `tools` alongside `mcp_servers`.
+  * bedrock: app/mcp_client.py's client-side MCP calling (Bedrock has no MCP connector). `tool_names_for_role`
+    is enough there; app/assistant.py turns the names into real tool schemas and enforces the allowlist
+    again before any call_tool.
 """
 
 READ_ONLY_TOOLS = frozenset({
@@ -29,9 +35,15 @@ for _role, _tools in ROLE_TOOLS.items():
     assert set(_tools) <= READ_ONLY_TOOLS, f"{_role} has non-read-only tools: {set(_tools) - READ_ONLY_TOOLS}"
 
 
+def tool_names_for_role(role: str | None) -> list[str]:
+    """The Okghumo tool names this role may use. Raises KeyError for unknown roles (deny by default)."""
+    return ROLE_TOOLS[role]
+
+
 def mcp_toolset(role: str | None) -> dict:
-    """Build the mcp_toolset for a role. Raises KeyError for unknown roles (deny by default)."""
-    allowed = ROLE_TOOLS[role]
+    """Anthropic MCP-connector allowlist for this role (the `anthropic` LLM_PROVIDER path only).
+    Raises KeyError for unknown roles (deny by default)."""
+    allowed = tool_names_for_role(role)
     return {
         "type": "mcp_toolset",
         "mcp_server_name": "okghumo",
